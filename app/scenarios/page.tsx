@@ -1,4 +1,5 @@
 import { ScenarioCard } from '@/components/scenarios/scenario-card'
+import { CommonScenarioInfo } from '@/components/scenarios/scenario-doc-sections'
 import { listScenarios } from '@/lib/scenarios'
 
 export default function ScenariosPage() {
@@ -23,6 +24,7 @@ export default function ScenariosPage() {
           </li>
         ))}
       </ul>
+      <CommonScenarioInfo />
     </main>
   )
 }

@@ -6,6 +6,8 @@ import { HospitalMap, MapLegend } from '@/components/hospital/hospital-map'
 import { DifficultyPlate, scenarioMapHosts } from '@/components/scenarios/scenario-card'
 import { Button } from '@/components/ui/button'
 import { externalLinkInfo } from '@/lib/hospital'
+import { ScenarioDocSections } from '@/components/scenarios/scenario-doc-sections'
+import { getScenarioDoc, toRegistrationJson } from '@/lib/scenario-docs'
 import { getScenario } from '@/lib/scenarios'
 
 export default async function ScenarioDetailPage({
@@ -17,6 +19,8 @@ export default async function ScenarioDetailPage({
   const scenario = getScenario(id)
   if (!scenario) notFound()
   const { hosts, damaged } = scenarioMapHosts(scenario)
+  const doc = getScenarioDoc(scenario.id)
+  const registration = toRegistrationJson(scenario.id, scenario.name)
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 md:px-6">
@@ -73,6 +77,15 @@ export default async function ScenarioDetailPage({
           ))}
         </ul>
       </section>
+
+      {doc && <ScenarioDocSections doc={doc} />}
+
+      {registration && (
+        <details className="rounded-lg border border-border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-medium">登録フォーマット（SC-01）を表示</summary>
+          <pre className="mt-3 overflow-x-auto text-xs">{JSON.stringify(registration, null, 2)}</pre>
+        </details>
+      )}
 
       <form
         action={createExerciseAction}
