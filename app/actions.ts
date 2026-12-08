@@ -1,0 +1,67 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+import { applyBlueAction, applyControl, applyInject } from '@/lib/exercise/service'
+import { createRecord } from '@/lib/exercise/store'
+import type { ActionResult, BlueActionInput, ControlCommand } from '@/lib/exercise/types'
+import { getScenario } from '@/lib/scenarios'
+
+const exerciseIdSchema = z.uuid()
+const identifierSchema = z.string().min(1).max(64)
+
+const controlCommandSchema = z.enum(['start', 'pause', 'resume', 'finish', 'reset'])
+
+const blueActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ack'), alertId: identifierSchema }),
+  z.object({ type: z.literal('isolate'), hostId: identifierSchema }),
+  z.object({ type: z.literal('restore'), hostId: identifierSchema }),
+  z.object({ type: z.literal('disableAccount'), accountId: identifierSchema }),
+  z.object({ type: z.literal('blockRemoteAccess') }),
+])
+
+const injectSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  detail: z.string().trim().min(1).max(400),
+})
+
+const invalidInput: ActionResult = { ok: false, error: '入力内容が正しくありません' }
+
+export async function createExerciseAction(formData: FormData): Promise<void> {
+  const scenarioId = identifierSchema.parse(formData.get('scenarioId'))
+  if (!getScenario(scenarioId)) {
+    throw new Error('シナリオが見つかりません')
+  }
+  const record = createRecord(scenarioId)
+  redirect(`/exercises/${record.id}/blue`)
+}
+
+export async function controlExercise(
+  exerciseId: string,
+  command: ControlCommand,
+): Promise<ActionResult> {
+  const id = exerciseIdSchema.safeParse(exerciseId)
+  const parsedCommand = controlCommandSchema.safeParse(command)
+  if (!id.success || !parsedCommand.success) return invalidInput
+  return applyControl(id.data, parsedCommand.data)
+}
+
+export async function performBlueAction(
+  exerciseId: string,
+  input: BlueActionInput,
+): Promise<ActionResult> {
+  const id = exerciseIdSchema.safeParse(exerciseId)
+  const action = blueActionSchema.safeParse(input)
+  if (!id.success || !action.success) return invalidInput
+  return applyBlueAction(id.data, action.data)
+}
+
+export async function injectExercise(
+  exerciseId: string,
+  input: { title: string; detail: string },
+): Promise<ActionResult> {
+  const id = exerciseIdSchema.safeParse(exerciseId)
+  const parsed = injectSchema.safeParse(input)
+  if (!id.success || !parsed.success) return invalidInput
+  return applyInject(id.data, parsed.data)
+}

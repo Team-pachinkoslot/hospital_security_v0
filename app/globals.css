@@ -1,0 +1,490 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-noto-sans-jp), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-hand: var(--font-klee-one), var(--font-noto-sans-jp), serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  /* Hospital design tokens exposed as Tailwind colours (bg-hp-ok, text-hp-down-ink ...). */
+  --color-hp-primary: var(--hp-primary);
+  --color-hp-ok: var(--hp-status-ok);
+  --color-hp-ok-ink: var(--hp-status-ok-ink);
+  --color-hp-warn: var(--hp-status-warn);
+  --color-hp-warn-ink: var(--hp-status-warn-ink);
+  --color-hp-down: var(--hp-status-down);
+  --color-hp-down-ink: var(--hp-status-down-ink);
+  --color-hp-isolated: var(--hp-status-isolated);
+  --color-hp-isolated-ink: var(--hp-status-isolated-ink);
+  --color-hp-recovering: var(--hp-status-recovering);
+  --color-hp-recovering-ink: var(--hp-status-recovering-ink);
+  --color-hp-outpatient: var(--hp-dept-outpatient);
+  --color-hp-emergency: var(--hp-dept-emergency);
+  --color-hp-ward: var(--hp-dept-ward);
+  --color-hp-lab: var(--hp-dept-lab);
+  --color-hp-admin: var(--hp-dept-admin);
+  --color-monitor: var(--hp-monitor-bg);
+  --color-monitor-tile: var(--hp-monitor-tile);
+  --color-monitor-line: var(--hp-monitor-line);
+  --color-monitor-fg: var(--hp-monitor-fg);
+  --color-monitor-muted: var(--hp-monitor-muted);
+  --color-paper: var(--hp-paper);
+  --color-paper-line: var(--hp-paper-line);
+  --color-paper-ink: var(--hp-paper-ink);
+}
+
+/*
+ * Design tokens (visual requirements 2.3, 4.4). Components never write colour
+ * codes directly; they refer to these variables.
+ * The *-ink variants are darker shades of the status colours used for text on
+ * light surfaces so that they meet 4.5:1 (VN-03). The *-glow variants are for
+ * the dark central-monitor surface.
+ */
+:root {
+  color-scheme: light;
+
+  --hp-bg: #f6f7f5;
+  --hp-primary: #0f766e;
+  --hp-primary-ink: #0d5f59;
+
+  --hp-dept-outpatient: #2563eb;
+  --hp-dept-emergency: #dc2626;
+  --hp-dept-ward: #16a34a;
+  --hp-dept-lab: #7c3aed;
+  --hp-dept-admin: #64748b;
+
+  --hp-status-ok: #16a34a;
+  --hp-status-warn: #d97706;
+  --hp-status-down: #dc2626;
+  --hp-status-isolated: #7c3aed;
+  --hp-status-recovering: #0891b2;
+
+  --hp-status-ok-ink: #15803d;
+  --hp-status-warn-ink: #b45309;
+  --hp-status-down-ink: #b91c1c;
+  --hp-status-isolated-ink: #6d28d9;
+  --hp-status-recovering-ink: #0e7490;
+
+  --hp-status-ok-glow: #4ade80;
+  --hp-status-warn-glow: #fbbf24;
+  --hp-status-down-glow: #f87171;
+  --hp-status-isolated-glow: #c4b5fd;
+  --hp-status-recovering-glow: #67e8f9;
+
+  --hp-monitor-bg: #08141b;
+  --hp-monitor-tile: #0e1f29;
+  --hp-monitor-line: #1f3a48;
+  --hp-monitor-fg: #e6f1f5;
+  --hp-monitor-muted: #9fb6c1;
+
+  --hp-paper: #fbf7ec;
+  --hp-paper-line: #d9cfb5;
+  --hp-paper-ink: #2f2a20;
+
+  --hp-alarm-bg: #b91c1c;
+  --hp-alarm-fg: #ffffff;
+
+  /* Motion tokens (4.4). */
+  --hp-motion-micro: 120ms;
+  --hp-motion-standard: 240ms;
+  --hp-motion-emphasis: 400ms;
+  --hp-motion-emphasis-long: 600ms;
+  --hp-motion-scene: 800ms;
+  --hp-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hp-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Alarm blink rates: high priority ~2 Hz, medium ~0.8 Hz (VN-04: never above 3 Hz). */
+  --hp-blink-fast: 500ms;
+  --hp-blink-slow: 1250ms;
+
+  /* shadcn tokens mapped onto the hospital palette. */
+  --background: var(--hp-bg);
+  --foreground: #1e293b;
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
+  --primary: var(--hp-primary);
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f1;
+  --secondary-foreground: #1e293b;
+  --muted: #eef1f0;
+  --muted-foreground: #526070;
+  --accent: #e6f2f0;
+  --accent-foreground: #1e293b;
+  --destructive: var(--hp-status-down-ink);
+  --success: var(--hp-status-ok-ink);
+  --warning: var(--hp-status-warn-ink);
+  --border: #dde3e1;
+  --input: #cfd7d5;
+  --ring: var(--hp-primary);
+  --radius: 0.5rem;
+}
+
+/* Incident theme: slightly darker surroundings so warning colours stand out. */
+[data-theme='incident'],
+[data-theme='bcp'] {
+  --background: #e7eaec;
+  --border: #ccd3d6;
+}
+
+[data-theme='bcp'] {
+  --background: #ece6d8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Numbers on monitors keep their width (2.4). */
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Theme switch (AN-13) ---------- */
+.hp-theme {
+  transition:
+    background-color var(--hp-motion-scene) var(--hp-ease-in-out),
+    color var(--hp-motion-scene) var(--hp-ease-in-out);
+}
+
+/* ---------- Lamps and alarms (AN-02, AN-04, VN-04) ---------- */
+@keyframes hp-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+.hp-blink-fast {
+  animation: hp-blink var(--hp-blink-fast) linear infinite;
+}
+.hp-blink-slow {
+  animation: hp-blink var(--hp-blink-slow) linear infinite;
+}
+
+@keyframes hp-pulse-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+.hp-pulse-ring {
+  pointer-events: none;
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 3px solid currentColor;
+  animation: hp-pulse-ring var(--hp-motion-emphasis) var(--hp-ease-out) 1 both;
+}
+
+@keyframes hp-pulse-svg {
+  0% {
+    opacity: 0.9;
+    stroke-width: 6;
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 1;
+  }
+}
+.hp-pulse-svg {
+  animation: hp-pulse-svg var(--hp-motion-emphasis) var(--hp-ease-out) 1 both;
+}
+
+@keyframes hp-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-slide-in {
+  animation: hp-slide-in 300ms var(--hp-ease-out) both;
+}
+
+/* ---------- Isolation frame (AN-05) ---------- */
+@keyframes hp-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.hp-draw {
+  stroke-dasharray: 100;
+  animation: hp-draw var(--hp-motion-emphasis-long) var(--hp-ease-out) both;
+}
+@keyframes hp-snap {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* ---------- Waveform (AN-01) ---------- */
+@keyframes hp-ecg {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.hp-ecg {
+  width: 200%;
+  animation: hp-ecg 2.4s linear infinite;
+}
+.hp-ecg-fast {
+  animation-duration: 1.3s;
+}
+.hp-ecg-slow {
+  animation-duration: 4s;
+}
+
+/* ---------- Restore flow (AN-07) ---------- */
+@keyframes hp-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 24px 0;
+  }
+}
+.hp-flow {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 8px,
+    rgb(255 255 255 / 0.35) 8px 12px,
+    transparent 12px 24px
+  );
+  animation: hp-flow 900ms linear infinite;
+}
+
+@keyframes hp-dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.hp-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: hp-dash-flow 1s linear infinite;
+}
+
+/* ---------- Business impact placards (AN-08) ---------- */
+@keyframes hp-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) rotate(-2deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(3px) rotate(0.6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-drop {
+  transform-origin: top center;
+  animation: hp-drop var(--hp-motion-emphasis-long) var(--hp-ease-out) both;
+}
+
+/* ---------- Score flash (AN-12) ---------- */
+@keyframes hp-flash-up {
+  0% {
+    color: var(--hp-status-ok-ink);
+    background-color: color-mix(in srgb, var(--hp-status-ok) 18%, transparent);
+  }
+  100% {
+    color: inherit;
+    background-color: transparent;
+  }
+}
+@keyframes hp-flash-down {
+  0% {
+    color: var(--hp-status-down-ink);
+    background-color: color-mix(in srgb, var(--hp-status-down) 18%, transparent);
+  }
+  100% {
+    color: inherit;
+    background-color: transparent;
+  }
+}
+.hp-flash-up {
+  animation: hp-flash-up var(--hp-motion-emphasis) var(--hp-ease-out) both;
+}
+.hp-flash-down {
+  animation: hp-flash-down var(--hp-motion-emphasis) var(--hp-ease-out) both;
+}
+
+/* ---------- Account disabled stamp (AN-06) ---------- */
+@keyframes hp-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.8) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-14deg);
+  }
+}
+.hp-stamp {
+  transform: rotate(-14deg);
+  animation: hp-stamp var(--hp-motion-emphasis) var(--hp-ease-out) both;
+}
+
+/* ---------- Simulated encryption (AN-03) ---------- */
+@keyframes hp-noise {
+  0% {
+    opacity: 1;
+    background-position: 0 0;
+  }
+  20% {
+    background-position: -11px 7px;
+  }
+  40% {
+    background-position: 9px -13px;
+  }
+  60% {
+    background-position: -5px 4px;
+  }
+  80% {
+    opacity: 0.8;
+    background-position: 13px 9px;
+  }
+  100% {
+    opacity: 0;
+    background-position: 0 0;
+  }
+}
+.hp-noise {
+  pointer-events: none;
+  background-color: #1b252b;
+  background-image:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.12) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 2px, transparent 2px 5px);
+  animation: hp-noise 1.6s steps(8) both;
+}
+@keyframes hp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.hp-fade-in-late {
+  animation: hp-fade-in var(--hp-motion-emphasis) var(--hp-ease-out) 1.4s both;
+}
+@keyframes hp-rename-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes hp-rename-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-rename-out {
+  animation: hp-rename-out 240ms var(--hp-ease-out) both;
+}
+.hp-rename-in {
+  animation: hp-rename-in 240ms var(--hp-ease-out) both;
+}
+
+/* ---------- Paper (BCP) surfaces (VX-13) ---------- */
+.hp-paper {
+  background-color: var(--hp-paper);
+  color: var(--hp-paper-ink);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 27px,
+    var(--hp-paper-line) 27px 28px
+  );
+}
+
+/* ---------- Motion preferences (VN-02, VN-06) ---------- */
+/* Hidden tabs stop the looping animations. */
+:root[data-page-hidden='true'] .hp-ecg,
+:root[data-page-hidden='true'] .hp-blink-fast,
+:root[data-page-hidden='true'] .hp-blink-slow,
+:root[data-page-hidden='true'] .hp-flow,
+:root[data-page-hidden='true'] .hp-dash-flow {
+  animation-play-state: paused;
+}
+
+/* Reduced motion: movement is replaced by colour and text changes only. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+:root[data-reduce-motion='true'] *,
+:root[data-reduce-motion='true'] *::before,
+:root[data-reduce-motion='true'] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
