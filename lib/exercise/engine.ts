@@ -203,6 +203,7 @@ export function computeExerciseView(
       return
     }
     firedEvents.add(event.id)
+    if (event.damagePoints) addScore('情報流出などの被害', -event.damagePoints)
     if (!event.hostId) return
 
     const runtime = runtimeOf(event.hostId)

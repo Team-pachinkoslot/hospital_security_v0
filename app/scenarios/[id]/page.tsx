@@ -10,7 +10,7 @@ import { formatScenarioDuration } from '@/lib/exercise/format'
 import { externalLinkInfo } from '@/lib/hospital'
 import { ScenarioDocSections } from '@/components/scenarios/scenario-doc-sections'
 import { getScenarioDoc, toRegistrationJson } from '@/lib/scenario-docs'
-import { getScenario } from '@/lib/scenarios'
+import { damageOutcomeLabel, getScenario } from '@/lib/scenarios'
 
 export default async function ScenarioDetailPage({
   params,
@@ -45,7 +45,7 @@ export default async function ScenarioDetailPage({
         <h2 id="map-heading" className="text-lg font-bold">院内マップ</h2>
         <p className="text-sm text-muted-foreground">
           侵入口は<span className="font-medium text-hp-down-ink">{externalLinkInfo[scenario.entry].label}</span>
-          です。何も対応しなかった場合に停止するシステムを赤で示しています。
+          です。何も対応しなかった場合に{damageOutcomeLabel(scenario) === '対応しないと停止' ? '停止する' : '情報が流出する'}システムを赤で示しています。
         </p>
         <HospitalMap
           hosts={hosts}

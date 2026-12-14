@@ -6,7 +6,7 @@ import { SIM_SPEED } from '@/lib/exercise/config'
 import { formatScenarioDuration } from '@/lib/exercise/format'
 import type { ScenarioDef } from '@/lib/exercise/types'
 import { externalLinkInfo } from '@/lib/hospital'
-import { finalDamageHostIds } from '@/lib/scenarios'
+import { damageOutcomeLabel, finalDamageHostIds } from '@/lib/scenarios'
 
 const difficultyColor: Record<ScenarioDef['difficulty'], string> = {
   初級: 'var(--hp-status-ok-ink)',
@@ -41,7 +41,7 @@ export function scenarioMapHosts(scenario: ScenarioDef): { hosts: MapHost[]; dam
 }
 
 // Simplified attack path for the card: entry point → systems that end up stopped.
-function AttackPath({ entry, damaged }: { entry: string; damaged: string[] }) {
+function AttackPath({ entry, damaged, outcome }: { entry: string; damaged: string[]; outcome: string }) {
   return (
     <div className="flex items-stretch gap-2 text-sm">
       <div className="flex min-w-0 flex-1 flex-col justify-center rounded-md border-2 border-hp-down-ink/70 bg-card px-3 py-2">
@@ -52,7 +52,7 @@ function AttackPath({ entry, damaged }: { entry: string; damaged: string[] }) {
         <path d="M3 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="flex min-w-0 flex-[1.4] flex-col justify-center rounded-md border border-hp-down-ink/40 bg-[color-mix(in_srgb,var(--hp-status-down)_8%,white)] px-3 py-2">
-        <span className="text-xs text-muted-foreground">対応しないと停止</span>
+        <span className="text-xs text-muted-foreground">{outcome}</span>
         <span className="font-bold">{damaged.join('・')}</span>
       </div>
     </div>
@@ -73,7 +73,11 @@ export function ScenarioCard({ scenario }: { scenario: ScenarioDef }) {
       className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color,box-shadow] duration-[var(--hp-motion-micro)] hover:border-hp-primary/50 hover:shadow-md"
     >
       <div className="border-b border-border bg-background p-4">
-        <AttackPath entry={externalLinkInfo[scenario.entry].label} damaged={damagedNames} />
+        <AttackPath
+          entry={externalLinkInfo[scenario.entry].label}
+          damaged={damagedNames}
+          outcome={damageOutcomeLabel(scenario)}
+        />
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">

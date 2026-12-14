@@ -77,6 +77,9 @@ export type ScenarioEvent = {
   hostId?: string
   setStatus?: HostStatus
   blockedBy?: string[]
+  // Points deducted when the event happens, for damage that stops no system
+  // (e.g. a data leak), so ignoring it is not free.
+  damagePoints?: number
 }
 
 export type Inject = {
