@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
+import { storageMissing } from '@/lib/exercise/persistence'
 import { applyBlueAction, applyControl, applyInject, createExercise } from '@/lib/exercise/service'
 import type { ActionResult, BlueActionInput, ControlCommand } from '@/lib/exercise/types'
 import { getScenario } from '@/lib/scenarios'
@@ -30,6 +31,10 @@ export async function createExerciseAction(formData: FormData): Promise<void> {
   const scenarioId = identifierSchema.parse(formData.get('scenarioId'))
   if (!getScenario(scenarioId)) {
     throw new Error('シナリオが見つかりません')
+  }
+  if (storageMissing()) {
+    // Creating would only lead to "演習が見つかりません"; show the setup guide instead.
+    redirect('/scenarios?setup=storage')
   }
   const record = await createExercise(scenarioId)
   redirect(`/exercises/${record.id}/blue`)

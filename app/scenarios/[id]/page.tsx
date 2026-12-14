@@ -1,3 +1,4 @@
+import { StorageSetupNotice } from '@/components/scenarios/storage-setup-notice'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createExerciseAction } from '@/app/actions'
@@ -89,6 +90,7 @@ export default async function ScenarioDetailPage({
         </details>
       )}
 
+      <StorageSetupNotice />
       <form
         action={createExerciseAction}
         className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5"

@@ -100,10 +100,22 @@ function redisBackend(url: string, token: string): RecordBackend {
   }
 }
 
-function selectBackend(): RecordBackend {
+function redisCredentials(): { url: string; token: string } | null {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN
-  if (url && token) return redisBackend(url, token)
+  return url && token ? { url, token } : null
+}
+
+// True when records cannot be shared between requests: on Vercel (serverless)
+// without Redis every request may land on a different instance, so a freshly
+// created exercise is "not found" right away.
+export function storageMissing(): boolean {
+  return Boolean(process.env.VERCEL) && redisCredentials() === null
+}
+
+function selectBackend(): RecordBackend {
+  const credentials = redisCredentials()
+  if (credentials) return redisBackend(credentials.url, credentials.token)
   if (process.env.VERCEL) {
     console.warn(
       '[exercise] Redis is not configured: exercise records are kept in process memory and may be lost between requests. Set KV_REST_API_URL and KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).',

@@ -1,6 +1,10 @@
+import { StorageSetupNotice } from '@/components/scenarios/storage-setup-notice'
 import { ScenarioCard } from '@/components/scenarios/scenario-card'
 import { CommonScenarioInfo } from '@/components/scenarios/scenario-doc-sections'
 import { listScenarios } from '@/lib/scenarios'
+
+// Rendered per request so the storage check reflects the current environment.
+export const dynamic = 'force-dynamic'
 
 export default function ScenariosPage() {
   const scenarios = listScenarios()
@@ -17,6 +21,7 @@ export default function ScenariosPage() {
           演習環境は隔離された模擬環境です。実在のシステム・実在の患者データは使用しません。
         </p>
       </header>
+      <StorageSetupNotice />
       <ul className="grid gap-4 md:grid-cols-2">
         {scenarios.map((scenario) => (
           <li key={scenario.id}>
