@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ExerciseNav } from '@/components/exercise/exercise-nav'
 import { ExerciseStatusBadge } from '@/components/exercise/status-badge'
 import { HospitalHeader } from '@/components/hospital/hospital-header'
-import { formatSimClock } from '@/lib/exercise/format'
+import { formatRealDuration, formatSimClock } from '@/lib/exercise/format'
 import { useExercise } from '@/lib/exercise/use-exercise'
 import { themeOf, visualInfo, visualStateOf, type ScreenTheme } from '@/lib/exercise/visual'
 import type { ExerciseView } from '@/lib/exercise/types'
@@ -101,7 +101,10 @@ export function ExerciseShell({
             <h1 className="truncate text-lg font-bold">{view.scenarioName}</h1>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <ExerciseStatusBadge status={view.status} />
-              <span>1シミュレーション分 = 実時間{Math.round(60 / view.speed)}秒</span>
+              <span>
+                1シミュレーション分 = 実時間{Math.round(60 / view.speed)}秒（全{view.durationMinutes}分 = 実時間
+                {formatRealDuration(view.durationMinutes, view.speed)}）
+              </span>
             </div>
           </div>
           <div className="w-full md:w-80">

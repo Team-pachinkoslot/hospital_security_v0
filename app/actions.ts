@@ -2,8 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { applyBlueAction, applyControl, applyInject } from '@/lib/exercise/service'
-import { createRecord } from '@/lib/exercise/store'
+import { applyBlueAction, applyControl, applyInject, createExercise } from '@/lib/exercise/service'
 import type { ActionResult, BlueActionInput, ControlCommand } from '@/lib/exercise/types'
 import { getScenario } from '@/lib/scenarios'
 
@@ -32,7 +31,7 @@ export async function createExerciseAction(formData: FormData): Promise<void> {
   if (!getScenario(scenarioId)) {
     throw new Error('シナリオが見つかりません')
   }
-  const record = createRecord(scenarioId)
+  const record = await createExercise(scenarioId)
   redirect(`/exercises/${record.id}/blue`)
 }
 

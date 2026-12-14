@@ -8,6 +8,7 @@ import { AlertFeed } from '@/components/exercise/alert-feed'
 import { ConfirmDialog, type ConfirmRequest } from '@/components/exercise/confirm-dialog'
 import { ImpactPanel } from '@/components/exercise/impact-panel'
 import { MonitorTile } from '@/components/exercise/monitor-tile'
+import { WaitingPanel } from '@/components/exercise/waiting-panel'
 import { MotionNotice } from '@/components/hospital/motion-notice'
 import { HospitalMap, MapLegend, MapTable, toMapHosts } from '@/components/hospital/hospital-map'
 import { RESTORE_MINUTES } from '@/lib/exercise/config'
@@ -97,9 +98,7 @@ export function BlueConsole({ initialView }: { initialView: ExerciseView }) {
     return (
       <div className="flex flex-col gap-4">
         <MotionNotice />
-        <p className="rounded-lg border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          演習はまだ開始されていません。White（進行役）が開始すると、アラートと端末の状態が表示されます。
-        </p>
+        <WaitingPanel exerciseId={view.id} />
       </div>
     )
   }

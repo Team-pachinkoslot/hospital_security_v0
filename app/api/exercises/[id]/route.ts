@@ -8,7 +8,7 @@ export async function GET(
   const { id } = await params
   const role: ViewRole =
     new URL(request.url).searchParams.get('role') === 'white' ? 'white' : 'public'
-  const view = loadExerciseView(id, role)
+  const view = await loadExerciseView(id, role)
   if (!view) {
     return Response.json({ error: 'not_found' }, { status: 404 })
   }

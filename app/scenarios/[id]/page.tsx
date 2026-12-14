@@ -5,6 +5,8 @@ import { MotionNotice } from '@/components/hospital/motion-notice'
 import { HospitalMap, MapLegend } from '@/components/hospital/hospital-map'
 import { DifficultyPlate, scenarioMapHosts } from '@/components/scenarios/scenario-card'
 import { Button } from '@/components/ui/button'
+import { SIM_SPEED } from '@/lib/exercise/config'
+import { formatScenarioDuration } from '@/lib/exercise/format'
 import { externalLinkInfo } from '@/lib/hospital'
 import { ScenarioDocSections } from '@/components/scenarios/scenario-doc-sections'
 import { getScenarioDoc, toRegistrationJson } from '@/lib/scenario-docs'
@@ -32,7 +34,7 @@ export default async function ScenarioDetailPage({
         <div className="flex flex-wrap items-center gap-2">
           <DifficultyPlate difficulty={scenario.difficulty} />
           <span className="text-sm text-muted-foreground">
-            {scenario.durationMinutes}分・{scenario.hosts.length}システム
+            {formatScenarioDuration(scenario.durationMinutes, SIM_SPEED)}・{scenario.hosts.length}システム
           </span>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-balance">{scenario.name}</h1>
@@ -94,10 +96,10 @@ export default async function ScenarioDetailPage({
         <input type="hidden" name="scenarioId" value={scenario.id} />
         <MotionNotice />
         <p className="text-sm text-muted-foreground">
-          演習を作成すると、White（進行役）が開始するまでアラートは表示されません。演習の状態は同じURLで共有されます。
+          演習を作成すると、White（進行役）が開始するまでアラートは表示されません。作成後の画面に、参加者へ共有するURLが表示されます。
         </p>
-        <Button type="submit" className="self-start">
-          演習を作成してBlueコンソールへ
+        <Button type="submit" size="lg" className="self-start px-4">
+          このシナリオで演習する
         </Button>
       </form>
     </main>

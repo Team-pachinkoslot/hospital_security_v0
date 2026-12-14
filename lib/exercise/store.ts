@@ -2,16 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { SIM_SPEED } from './config'
 import type { ControlCommand, ExerciseRecord } from './types'
 
-// Records live on globalThis so they survive dev-server module reloads.
-// This is process memory only: see the README-level note in the final summary
-// about moving this to PostgreSQL before real use.
-const globalForExercises = globalThis as typeof globalThis & {
-  exerciseRecords?: Map<string, ExerciseRecord>
-}
-const records = (globalForExercises.exerciseRecords ??= new Map<string, ExerciseRecord>())
-
-export function createRecord(scenarioId: string): ExerciseRecord {
-  const record: ExerciseRecord = {
+// Builds a fresh record. Saving it is the job of ./persistence.
+export function newRecord(scenarioId: string): ExerciseRecord {
+  return {
     id: randomUUID(),
     scenarioId,
     status: 'ready',
@@ -20,12 +13,6 @@ export function createRecord(scenarioId: string): ExerciseRecord {
     actions: [],
     injects: [],
   }
-  records.set(record.id, record)
-  return record
-}
-
-export function findRecord(id: string): ExerciseRecord | undefined {
-  return records.get(id)
 }
 
 export function simulatedMinutesAt(record: ExerciseRecord, nowMs: number): number {

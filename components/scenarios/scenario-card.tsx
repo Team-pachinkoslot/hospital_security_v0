@@ -1,24 +1,27 @@
 import Link from 'next/link'
-import { HospitalMap, type MapHost } from '@/components/hospital/hospital-map'
+import { createExerciseAction } from '@/app/actions'
+import type { MapHost } from '@/components/hospital/hospital-map'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { SIM_SPEED } from '@/lib/exercise/config'
+import { formatScenarioDuration } from '@/lib/exercise/format'
 import type { ScenarioDef } from '@/lib/exercise/types'
 import { externalLinkInfo } from '@/lib/hospital'
 import { finalDamageHostIds } from '@/lib/scenarios'
 
-const difficultyPlate: Record<ScenarioDef['difficulty'], { color: string; label: string }> = {
-  初級: { color: 'var(--hp-status-ok-ink)', label: 'Beginner' },
-  中級: { color: 'var(--hp-dept-outpatient)', label: 'Intermediate' },
-  上級: { color: 'var(--hp-status-down-ink)', label: 'Advanced' },
+const difficultyColor: Record<ScenarioDef['difficulty'], string> = {
+  初級: 'var(--hp-status-ok-ink)',
+  中級: 'var(--hp-dept-outpatient)',
+  上級: 'var(--hp-status-down-ink)',
 }
 
 // Difficulty shown like a department sign plate (VX-04).
 export function DifficultyPlate({ difficulty }: { difficulty: ScenarioDef['difficulty'] }) {
-  const plate = difficultyPlate[difficulty]
   return (
-    <span className="inline-flex overflow-hidden rounded-sm text-xs font-bold shadow-sm">
-      <span className="px-2 py-1 text-white" style={{ backgroundColor: plate.color }}>
-        {difficulty}
-      </span>
-      <span className="bg-[#1e293b] px-2 py-1 font-medium tracking-wide text-white">{plate.label}</span>
+    <span
+      className="inline-flex rounded-sm px-2 py-1 text-xs font-bold text-white shadow-sm"
+      style={{ backgroundColor: difficultyColor[difficulty] }}
+    >
+      {difficulty}
     </span>
   )
 }
@@ -37,50 +40,73 @@ export function scenarioMapHosts(scenario: ScenarioDef): { hosts: MapHost[]; dam
   }
 }
 
+// Simplified attack path for the card: entry point → systems that end up stopped.
+function AttackPath({ entry, damaged }: { entry: string; damaged: string[] }) {
+  return (
+    <div className="flex items-stretch gap-2 text-sm">
+      <div className="flex min-w-0 flex-1 flex-col justify-center rounded-md border-2 border-hp-down-ink/70 bg-card px-3 py-2">
+        <span className="text-xs text-muted-foreground">侵入口</span>
+        <span className="font-bold text-hp-down-ink">{entry}</span>
+      </div>
+      <svg viewBox="0 0 24 24" className="w-6 shrink-0 self-center text-hp-down-ink" aria-hidden="true">
+        <path d="M3 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <div className="flex min-w-0 flex-[1.4] flex-col justify-center rounded-md border border-hp-down-ink/40 bg-[color-mix(in_srgb,var(--hp-status-down)_8%,white)] px-3 py-2">
+        <span className="text-xs text-muted-foreground">対応しないと停止</span>
+        <span className="font-bold">{damaged.join('・')}</span>
+      </div>
+    </div>
+  )
+}
+
 export function ScenarioCard({ scenario }: { scenario: ScenarioDef }) {
-  const { hosts, damaged } = scenarioMapHosts(scenario)
+  const damaged = finalDamageHostIds(scenario)
   const damagedNames = scenario.hosts
     .filter((host) => damaged.includes(host.id))
     .map((host) => host.system)
-    .join('・')
+  const detailHref = `/scenarios/${scenario.id}`
+  const titleId = `scenario-${scenario.id}-title`
 
   return (
-    <Link
-      href={`/scenarios/${scenario.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color,box-shadow] duration-[var(--hp-motion-micro)] hover:border-hp-primary/50 hover:shadow-md"
+    <article
+      aria-labelledby={titleId}
+      className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color,box-shadow] duration-[var(--hp-motion-micro)] hover:border-hp-primary/50 hover:shadow-md"
     >
-      <div className="border-b border-border bg-background px-3 pt-3 pb-2">
-        <HospitalMap
-          hosts={hosts}
-          entry={scenario.entry}
-          markedIds={damaged}
-          compact
-          label={`院内マップの縮小図。侵入口は${externalLinkInfo[scenario.entry].label}、最終的な被害は${damagedNames}`}
-        />
+      <div className="border-b border-border bg-background p-4">
+        <AttackPath entry={externalLinkInfo[scenario.entry].label} damaged={damagedNames} />
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
           <DifficultyPlate difficulty={scenario.difficulty} />
           <span className="text-xs text-muted-foreground">
-            {scenario.durationMinutes}分・{scenario.hosts.length}システム
+            {formatScenarioDuration(scenario.durationMinutes, SIM_SPEED)}・{scenario.hosts.length}システム
           </span>
         </div>
-        <h2 className="text-lg font-bold text-balance group-hover:text-hp-primary">{scenario.name}</h2>
+        <h2 id={titleId} className="text-lg font-bold text-balance">
+          <Link href={detailHref} className="hover:text-hp-primary hover:underline">
+            {scenario.name}
+          </Link>
+        </h2>
         <p className="text-sm text-pretty text-muted-foreground">{scenario.summary}</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-          <dt className="text-muted-foreground">侵入口</dt>
-          <dd className="font-medium text-hp-down-ink">{externalLinkInfo[scenario.entry].label}</dd>
-          <dt className="text-muted-foreground">最終的な被害</dt>
-          <dd className="font-medium">{damagedNames}</dd>
-        </dl>
-        <ul className="mt-auto flex flex-wrap gap-1.5 pt-2" aria-label="想定される攻撃段階">
+        <ul className="flex flex-wrap gap-1.5" aria-label="想定される攻撃段階">
           {scenario.tactics.map((tactic) => (
             <li key={tactic} className="rounded-md bg-muted px-2 py-0.5 text-xs">
               {tactic}
             </li>
           ))}
         </ul>
+        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <form action={createExerciseAction}>
+            <input type="hidden" name="scenarioId" value={scenario.id} />
+            <Button type="submit" size="lg" className="px-4">
+              このシナリオで演習する
+            </Button>
+          </form>
+          <Link href={detailHref} className={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-4' })}>
+            詳細を見る
+          </Link>
+        </div>
       </div>
-    </Link>
+    </article>
   )
 }

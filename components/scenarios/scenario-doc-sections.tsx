@@ -1,4 +1,6 @@
 import {
+  modeNote,
+  redScoringNotes,
   safetyPromises,
   scoringModel,
   scoringNotes,
@@ -16,6 +18,45 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <h2 id={id} className="text-lg font-bold">{title}</h2>
       {children}
     </section>
+  )
+}
+
+// A section folded by default so long reference tables do not crowd the page.
+function FoldedSection({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id: string
+  title: string
+  hint: string
+  children: React.ReactNode
+}) {
+  return (
+    <details className="group rounded-lg border border-border bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <svg viewBox="0 0 16 16" className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true">
+          <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <h2 id={id} className="text-lg font-bold">{title}</h2>
+        <span className="ml-auto text-xs text-muted-foreground">{hint}</span>
+      </summary>
+      <div className="flex flex-col gap-3 border-t border-border p-4">{children}</div>
+    </details>
+  )
+}
+
+// Red-side material: kept for 対戦モード, folded and explained in 防御訓練モード.
+function RedReference({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="rounded-md border border-dashed border-border px-3 py-2">
+      <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">{title}</summary>
+      <div className="mt-3 flex flex-col gap-3">
+        <p className="text-sm text-pretty text-muted-foreground">{modeNote}</p>
+        {children}
+      </div>
+    </details>
   )
 }
 
@@ -68,7 +109,7 @@ export function ScenarioDocSections({ doc }: { doc: ScenarioDoc }) {
       <Section id="doc-phases" title="攻撃フェーズ（ATT&CK対応）">
         <div className={tableWrap}>
           <table className="w-full text-sm">
-            <thead><tr><th className={th}>#</th><th className={th}>戦術</th><th className={th}>Redがすること（概要）</th><th className={th}>残る痕跡（Blueが見る）</th></tr></thead>
+            <thead><tr><th className={th}>#</th><th className={th}>戦術</th><th className={th}>Redがすること（防御訓練モードでは自動）</th><th className={th}>残る痕跡（Blueが見る）</th></tr></thead>
             <tbody>
               {doc.phases.map((p) => (
                 <tr key={p.id} className="border-t border-border">
@@ -98,22 +139,24 @@ export function ScenarioDocSections({ doc }: { doc: ScenarioDoc }) {
         </div>
       </Section>
 
-      <Section id="doc-flags" title="フラグと採点">
-        <div className={tableWrap}>
-          <table className="w-full text-sm">
-            <thead><tr><th className={th}>ID</th><th className={th}>Redのフラグ</th><th className={th}>種別</th><th className={th}>配点</th></tr></thead>
-            <tbody>
-              {doc.flags.map((f) => (
-                <tr key={f.id} className="border-t border-border">
-                  <td className={`${td} font-mono`}>{f.id}</td><td className={td}>{f.text}</td><td className={td}>{f.type}</td><td className={td}>{f.points}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <Section id="doc-flags" title="採点（Blue）">
         <ul className="list-disc pl-5 text-sm">
           {doc.scoringPoints.map((s) => <li key={s}>{s}</li>)}
         </ul>
+        <RedReference title="参考：対戦モードでのRedのフラグ">
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead><tr><th className={th}>ID</th><th className={th}>Redのフラグ</th><th className={th}>種別</th><th className={th}>配点</th></tr></thead>
+              <tbody>
+                {doc.flags.map((f) => (
+                  <tr key={f.id} className="border-t border-border">
+                    <td className={`${td} font-mono`}>{f.id}</td><td className={td}>{f.text}</td><td className={td}>{f.type}</td><td className={td}>{f.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </RedReference>
       </Section>
 
       <Section id="doc-detect" title="防御側の検知・対応ポイント">
@@ -146,23 +189,38 @@ export function ScenarioDocSections({ doc }: { doc: ScenarioDoc }) {
 
 export function CommonScenarioInfo() {
   return (
-    <div className="flex flex-col gap-8">
-      <Section id="common-scoring" title="共通採点モデル">
+    <div className="flex flex-col gap-3">
+      <FoldedSection id="common-scoring" title="採点モデル（Blue）" hint="開いて表示">
         <div className={tableWrap}>
           <table className="w-full text-sm">
-            <thead><tr><th className={th}>側</th><th className={th}>軸</th><th className={th}>配点</th><th className={th}>算出</th></tr></thead>
+            <thead><tr><th className={th}>軸</th><th className={th}>配点</th><th className={th}>算出</th></tr></thead>
             <tbody>
-              {scoringModel.map((s) => (
-                <tr key={`${s.side}-${s.axis}`} className="border-t border-border">
-                  <td className={td}>{s.side}</td><td className={td}>{s.axis}</td><td className={td}>{s.max}</td><td className={td}>{s.basis}</td>
+              {scoringModel.filter((s) => s.side === 'Blue').map((s) => (
+                <tr key={s.axis} className="border-t border-border">
+                  <td className={td}>{s.axis}</td><td className={td}>{s.max}</td><td className={td}>{s.basis}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="text-sm text-muted-foreground">{scoringNotes}</p>
-      </Section>
-      <Section id="common-tactics" title="ATT&CK戦術の凡例">
+        <RedReference title="参考：対戦モードでのRedの採点">
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead><tr><th className={th}>軸</th><th className={th}>配点</th><th className={th}>算出</th></tr></thead>
+              <tbody>
+                {scoringModel.filter((s) => s.side === 'Red').map((s) => (
+                  <tr key={s.axis} className="border-t border-border">
+                    <td className={td}>{s.axis}</td><td className={td}>{s.max}</td><td className={td}>{s.basis}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-muted-foreground">{redScoringNotes}</p>
+        </RedReference>
+      </FoldedSection>
+      <FoldedSection id="common-tactics" title="ATT&CK戦術の凡例" hint="開いて表示">
         <div className={tableWrap}>
           <table className="w-full text-sm">
             <thead><tr><th className={th}>ID</th><th className={th}>戦術</th><th className={th}>演習での意味合い</th></tr></thead>
@@ -175,7 +233,8 @@ export function CommonScenarioInfo() {
             </tbody>
           </table>
         </div>
-      </Section>
+      </FoldedSection>
+      <div className="pt-5">
       <Section id="common-safety" title="安全上の約束">
         <ul className="list-disc pl-5 text-sm">
           {safetyPromises.map((s) => <li key={s}>{s}</li>)}
@@ -184,6 +243,7 @@ export function CommonScenarioInfo() {
           各シナリオの攻撃フェーズは教育目的の概念レベルの記述であり、実行可能な攻撃コードや製品固有の手順は含みません。
         </p>
       </Section>
+      </div>
     </div>
   )
 }

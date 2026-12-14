@@ -26,7 +26,13 @@ export const scoringModel: ScoreAxis[] = [
 ]
 
 export const scoringNotes =
-  'マイナス要素：Redは業務停止を起こした時間が長いほど加点、Blueは正常な業務を誤って止める（過剰隔離）と減点します。配点は目安で、シナリオ毎に微調整します。'
+  'マイナス要素：正常な業務を誤って止める（過剰隔離）と減点します。配点は目安で、シナリオ毎に微調整します。'
+
+export const redScoringNotes = 'Redは業務停止を起こした時間が長いほど加点されます。'
+
+// Explains why Red items appear in the docs although attacks are automated here.
+export const modeNote =
+  'このアプリは「防御訓練モード」で、攻撃はシナリオが自動で進めます。採点されるのはBlueだけです。Redのフラグや得点は、Redを人が担当する「対戦モード」（今後対応予定）で使う参考情報です。'
 
 export const safetyPromises = [
   'マルウェアはすべて模擬であり、実際の暗号化・自己複製・外部通信は行わない。被害は目印ファイルと画面表示で表現する',
