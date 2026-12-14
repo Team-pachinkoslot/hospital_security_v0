@@ -1,6 +1,7 @@
 import { StorageSetupNotice } from '@/components/scenarios/storage-setup-notice'
 import { ScenarioCard } from '@/components/scenarios/scenario-card'
 import { CommonScenarioInfo } from '@/components/scenarios/scenario-doc-sections'
+import { newExerciseMode } from '@/lib/exercise/persistence'
 import { listScenarios } from '@/lib/scenarios'
 
 // Rendered per request so the storage check reflects the current environment.
@@ -8,6 +9,7 @@ export const dynamic = 'force-dynamic'
 
 export default function ScenariosPage() {
   const scenarios = listScenarios()
+  const mode = newExerciseMode()
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 md:px-6">
@@ -25,7 +27,7 @@ export default function ScenariosPage() {
       <ul className="grid gap-4 md:grid-cols-2">
         {scenarios.map((scenario) => (
           <li key={scenario.id}>
-            <ScenarioCard scenario={scenario} />
+            <ScenarioCard scenario={scenario} mode={mode} />
           </li>
         ))}
       </ul>

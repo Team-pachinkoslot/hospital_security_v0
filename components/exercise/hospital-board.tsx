@@ -9,7 +9,7 @@ import {
   RenamedFileList,
 } from '@/components/hospital/business-screens'
 import { StateLamp } from '@/components/hospital/state-lamp'
-import { useExercise } from '@/lib/exercise/use-exercise'
+import { useExerciseView } from '@/components/exercise/exercise-source'
 import type { ExerciseView, HostView, ScreenKind } from '@/lib/exercise/types'
 import { themeOf, visualInfo, visualStateOf, type VisualState } from '@/lib/exercise/visual'
 import { cn } from '@/lib/utils'
@@ -49,8 +49,12 @@ function resolveTab(tab: Tab, authHost: HostView | undefined): Resolved {
   return { state: host ? visualStateOf(host.status) : 'ok', kind: 'normal' }
 }
 
-export function HospitalBoard({ initialView }: { initialView: ExerciseView }) {
-  const { data: view = initialView } = useExercise(initialView.id, 'public', initialView)
+export function HospitalBoard({ initialView }: { initialView?: ExerciseView }) {
+  const { view } = useExerciseView('public', initialView)
+  return view ? <HospitalBoardBody view={view} /> : null
+}
+
+function HospitalBoardBody({ view }: { view: ExerciseView }) {
   const tabs = buildTabs(view.hosts)
   const [activeKey, setActiveKey] = useState(tabs[0].key)
   const active = tabs.find((tab) => tab.key === activeKey) ?? tabs[0]

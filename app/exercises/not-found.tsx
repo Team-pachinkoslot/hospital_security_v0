@@ -1,10 +1,8 @@
 import { NotFoundPanel } from '@/components/common/not-found-panel'
-import { StorageSetupNotice } from '@/components/scenarios/storage-setup-notice'
 
 export default function ExerciseNotFound() {
   return (
     <NotFoundPanel title="演習が見つかりません">
-      <StorageSetupNotice />
       <p>次のような理由が考えられます。</p>
       <ul className="list-disc pl-5">
         <li>URLが途中で切れている、または間違っている</li>

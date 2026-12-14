@@ -1,11 +1,13 @@
-import { randomUUID } from 'node:crypto'
 import { SIM_SPEED } from './config'
 import type { ControlCommand, ExerciseRecord } from './types'
 
-// Builds a fresh record. Saving it is the job of ./persistence.
-export function newRecord(scenarioId: string): ExerciseRecord {
+// Web Crypto: available in browsers and in Node 19+, so this module runs in both.
+export const randomUUID = (): string => globalThis.crypto.randomUUID()
+
+// Builds a fresh record. Saving it is the job of the caller.
+export function newRecord(scenarioId: string, id: string = randomUUID()): ExerciseRecord {
   return {
-    id: randomUUID(),
+    id,
     scenarioId,
     status: 'ready',
     elapsedRealMs: 0,

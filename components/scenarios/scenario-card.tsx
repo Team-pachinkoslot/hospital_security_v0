@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { createExerciseAction } from '@/app/actions'
 import type { MapHost } from '@/components/hospital/hospital-map'
-import { Button, buttonVariants } from '@/components/ui/button'
+import type { ExerciseMode } from '@/components/exercise/exercise-source'
+import { StartExerciseButton } from '@/components/scenarios/start-exercise-button'
+import { buttonVariants } from '@/components/ui/button'
 import { SIM_SPEED } from '@/lib/exercise/config'
 import { formatScenarioDuration } from '@/lib/exercise/format'
 import type { ScenarioDef } from '@/lib/exercise/types'
@@ -59,7 +60,7 @@ function AttackPath({ entry, damaged, outcome }: { entry: string; damaged: strin
   )
 }
 
-export function ScenarioCard({ scenario }: { scenario: ScenarioDef }) {
+export function ScenarioCard({ scenario, mode }: { scenario: ScenarioDef; mode: ExerciseMode }) {
   const damaged = finalDamageHostIds(scenario)
   const damagedNames = scenario.hosts
     .filter((host) => damaged.includes(host.id))
@@ -100,12 +101,7 @@ export function ScenarioCard({ scenario }: { scenario: ScenarioDef }) {
           ))}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          <form action={createExerciseAction}>
-            <input type="hidden" name="scenarioId" value={scenario.id} />
-            <Button type="submit" size="lg" className="px-4">
-              このシナリオで演習する
-            </Button>
-          </form>
+          <StartExerciseButton scenarioId={scenario.id} mode={mode} />
           <Link href={detailHref} className={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-4' })}>
             詳細を見る
           </Link>

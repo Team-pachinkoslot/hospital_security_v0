@@ -1,14 +1,13 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { controlExercise, injectExercise } from '@/app/actions'
 import { GroundTruthPanel } from '@/components/exercise/ground-truth-panel'
 import { InjectForm } from '@/components/exercise/inject-form'
 import { HospitalMap, MapLegend, MapTable, toMapHosts } from '@/components/hospital/hospital-map'
 import { ExerciseStatusBadge } from '@/components/exercise/status-badge'
 import { Button } from '@/components/ui/button'
 import { formatSimClock } from '@/lib/exercise/format'
-import { useExercise } from '@/lib/exercise/use-exercise'
+import { useExerciseCommands, useExerciseView } from '@/components/exercise/exercise-source'
 import type { ControlCommand, ExerciseView } from '@/lib/exercise/types'
 import { truthVisualStateOf } from '@/lib/exercise/visual'
 
@@ -35,26 +34,31 @@ function isControlEnabled(command: ControlCommand, status: ExerciseView['status'
   }
 }
 
-export function WhiteConsole({ initialView }: { initialView: ExerciseView }) {
-  const { data: view = initialView, mutate } = useExercise(initialView.id, 'white', initialView)
+export function WhiteConsole({ initialView }: { initialView?: ExerciseView }) {
+  const { view, refresh } = useExerciseView('white', initialView)
+  return view ? <WhiteConsoleBody view={view} refresh={refresh} /> : null
+}
+
+function WhiteConsoleBody({ view, refresh }: { view: ExerciseView; refresh: () => Promise<unknown> }) {
+  const commands = useExerciseCommands()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   const runControl = (command: ControlCommand) => {
     startTransition(async () => {
       setError(null)
-      const result = await controlExercise(view.id, command)
+      const result = await commands.control(command)
       if (!result.ok) setError(result.error)
-      await mutate()
+      await refresh()
     })
   }
 
   const submitInject = (input: { title: string; detail: string }) => {
     startTransition(async () => {
       setError(null)
-      const result = await injectExercise(view.id, input)
+      const result = await commands.inject(input)
       if (!result.ok) setError(result.error)
-      await mutate()
+      await refresh()
     })
   }
 

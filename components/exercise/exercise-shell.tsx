@@ -5,7 +5,8 @@ import { ExerciseNav } from '@/components/exercise/exercise-nav'
 import { ExerciseStatusBadge } from '@/components/exercise/status-badge'
 import { HospitalHeader } from '@/components/hospital/hospital-header'
 import { formatRealDuration, formatSimClock } from '@/lib/exercise/format'
-import { useExercise } from '@/lib/exercise/use-exercise'
+import { useExerciseSource, useExerciseView } from '@/components/exercise/exercise-source'
+import { NotFoundPanel } from '@/components/common/not-found-panel'
 import { themeOf, visualInfo, visualStateOf, type ScreenTheme } from '@/lib/exercise/visual'
 import type { ExerciseView } from '@/lib/exercise/types'
 import { exerciseNumber } from '@/lib/hospital'
@@ -71,10 +72,44 @@ export function ExerciseShell({
   initialView,
   children,
 }: {
-  initialView: ExerciseView
+  initialView?: ExerciseView
   children: React.ReactNode
 }) {
-  const { data: view = initialView } = useExercise(initialView.id, 'public', initialView)
+  const { view } = useExerciseView('public', initialView)
+  if (view === undefined) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <HospitalHeader />
+        <p className="mx-auto mt-16 text-sm text-muted-foreground">演習を読み込んでいます…</p>
+      </div>
+    )
+  }
+  if (view === null) return <LocalExerciseMissing />
+  return <ShellBody view={view}>{children}</ShellBody>
+}
+
+// Local mode: the exercise is stored in another browser (or was cleared).
+function LocalExerciseMissing() {
+  const { mode } = useExerciseSource()
+  return (
+    <NotFoundPanel title="演習が見つかりません">
+      {mode === 'local' ? (
+        <>
+          <p>この演習のデータは、演習を作成したブラウザの中に保存されています。</p>
+          <ul className="list-disc pl-5">
+            <li>別の端末・別のブラウザ・シークレットウィンドウでは開けません。作成したブラウザの別タブで開いてください</li>
+            <li>ブラウザの閲覧データを消去した場合や、作成から7日を過ぎた場合は消えています</li>
+          </ul>
+        </>
+      ) : (
+        <p>演習が削除されたか、保存期間を過ぎた可能性があります。</p>
+      )}
+      <p>シナリオ一覧から新しい演習を作成してください。</p>
+    </NotFoundPanel>
+  )
+}
+
+function ShellBody({ view, children }: { view: ExerciseView; children: React.ReactNode }) {
   const theme = themeOf(view)
   const announcement = useAnnouncements(view)
   const progress = Math.min(100, (view.elapsedMinutes / view.durationMinutes) * 100)

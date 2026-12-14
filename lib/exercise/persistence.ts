@@ -153,3 +153,9 @@ export async function updateRecord<T>(
   }
   throw new Error('演習の更新が混み合っています。もう一度お試しください')
 }
+
+// Where new exercises are created: on the server when records can be shared
+// between requests, otherwise in the browser (local mode, no database needed).
+export function newExerciseMode(): 'server' | 'local' {
+  return storageMissing() ? 'local' : 'server'
+}

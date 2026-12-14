@@ -1,17 +1,19 @@
 import { StorageSetupNotice } from '@/components/scenarios/storage-setup-notice'
+import { StartExerciseButton } from '@/components/scenarios/start-exercise-button'
+import { newExerciseMode } from '@/lib/exercise/persistence'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createExerciseAction } from '@/app/actions'
 import { MotionNotice } from '@/components/hospital/motion-notice'
 import { HospitalMap, MapLegend } from '@/components/hospital/hospital-map'
 import { DifficultyPlate, scenarioMapHosts } from '@/components/scenarios/scenario-card'
-import { Button } from '@/components/ui/button'
 import { SIM_SPEED } from '@/lib/exercise/config'
 import { formatScenarioDuration } from '@/lib/exercise/format'
 import { externalLinkInfo } from '@/lib/hospital'
 import { ScenarioDocSections } from '@/components/scenarios/scenario-doc-sections'
 import { getScenarioDoc, toRegistrationJson } from '@/lib/scenario-docs'
 import { damageOutcomeLabel, getScenario } from '@/lib/scenarios'
+
+export const dynamic = 'force-dynamic'
 
 export default async function ScenarioDetailPage({
   params,
@@ -90,20 +92,14 @@ export default async function ScenarioDetailPage({
         </details>
       )}
 
-      <StorageSetupNotice />
-      <form
-        action={createExerciseAction}
-        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5"
-      >
-        <input type="hidden" name="scenarioId" value={scenario.id} />
+      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
         <MotionNotice />
         <p className="text-sm text-muted-foreground">
-          演習を作成すると、White（進行役）が開始するまでアラートは表示されません。作成後の画面に、参加者へ共有するURLが表示されます。
+          演習を作成すると、White（進行役）が開始するまでアラートは表示されません。作成後の画面に、役割ごとの画面の開き方が表示されます。
         </p>
-        <Button type="submit" size="lg" className="self-start px-4">
-          このシナリオで演習する
-        </Button>
-      </form>
+        <StorageSetupNotice />
+        <StartExerciseButton scenarioId={scenario.id} mode={newExerciseMode()} className="self-start" />
+      </section>
     </main>
   )
 }

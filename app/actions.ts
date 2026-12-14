@@ -33,8 +33,9 @@ export async function createExerciseAction(formData: FormData): Promise<void> {
     throw new Error('シナリオが見つかりません')
   }
   if (storageMissing()) {
-    // Creating would only lead to "演習が見つかりません"; show the setup guide instead.
-    redirect('/scenarios?setup=storage')
+    // Without shared storage exercises are created in the browser instead
+    // (local mode); a server-side record would be lost. Send back to the list.
+    redirect('/scenarios')
   }
   const record = await createExercise(scenarioId)
   redirect(`/exercises/${record.id}/blue`)

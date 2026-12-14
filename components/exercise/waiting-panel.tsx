@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { useExerciseSource } from '@/components/exercise/exercise-source'
 import { buttonVariants } from '@/components/ui/button'
 
 const roles = [
@@ -50,6 +51,8 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function WaitingPanel({ exerciseId }: { exerciseId: string }) {
+  const { mode } = useExerciseSource()
+  const local = mode === 'local'
   const [origin, setOrigin] = useState('')
   useEffect(() => setOrigin(window.location.origin), [])
   const urlOf = (segment: string) => `${origin}/exercises/${exerciseId}/${segment}`
@@ -62,7 +65,9 @@ export function WaitingPanel({ exerciseId }: { exerciseId: string }) {
           White（進行役）が「演習を開始」を押すと、この画面にアラートと端末の状態が表示されます。画面は自動で更新されるので、このまま開いておいてください。
         </p>
         <p className="text-sm text-pretty text-muted-foreground">
-          進行役も自分で務める場合は、White進行画面を別のタブ・端末で開いて開始してください。
+          {local
+            ? '進行役も自分で務める場合は、White進行画面を別のタブで開いて開始してください。'
+            : '進行役も自分で務める場合は、White進行画面を別のタブ・端末で開いて開始してください。'}
         </p>
         <Link
           href={`/exercises/${exerciseId}/control`}
@@ -74,9 +79,11 @@ export function WaitingPanel({ exerciseId }: { exerciseId: string }) {
 
       <section aria-labelledby="share-heading" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="share-heading" className="text-lg font-bold">役割と参加用URL</h2>
-          <p className="text-sm text-muted-foreground">
-            役割ごとに別の端末で開けます。URLを参加者に共有してください。
+          <h2 id="share-heading" className="text-lg font-bold">{local ? '役割ごとの画面' : '役割と参加用URL'}</h2>
+          <p className="text-sm text-pretty text-muted-foreground">
+            {local
+              ? 'この演習はこのブラウザに保存されています。役割ごとの画面は、このブラウザの別タブ・別ウィンドウで開いてください。画面同士は自動で同期します（別の端末では開けません）。'
+              : '役割ごとに別の端末で開けます。URLを参加者に共有してください。'}
           </p>
         </div>
         <ul className="grid gap-3 md:grid-cols-2">
@@ -87,6 +94,16 @@ export function WaitingPanel({ exerciseId }: { exerciseId: string }) {
                 <span className="text-xs text-muted-foreground">{role.who}</span>
               </div>
               <p className="text-sm text-pretty text-muted-foreground">{role.does}</p>
+              {local ? (
+                <a
+                  href={`/exercises/${exerciseId}/${role.segment}`}
+                  target="_blank"
+                  rel="noopener"
+                  className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-auto self-start' })}
+                >
+                  別タブで開く
+                </a>
+              ) : (
               <div className="mt-auto flex items-center gap-2">
                 <input
                   readOnly
@@ -97,6 +114,7 @@ export function WaitingPanel({ exerciseId }: { exerciseId: string }) {
                 />
                 <CopyButton text={origin ? urlOf(role.segment) : ''} />
               </div>
+              )}
             </li>
           ))}
         </ul>

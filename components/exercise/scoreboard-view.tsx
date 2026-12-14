@@ -1,7 +1,7 @@
 'use client'
 
 import { HospitalMap, MapLegend, MapTable, toMapHosts } from '@/components/hospital/hospital-map'
-import { useExercise } from '@/lib/exercise/use-exercise'
+import { useExerciseView } from '@/components/exercise/exercise-source'
 import type { Department, ExerciseView, ImpactKey } from '@/lib/exercise/types'
 import { stoppedImpacts } from '@/lib/exercise/visual'
 import { boardImpacts, departmentInfo, impactInfo } from '@/lib/hospital'
@@ -124,8 +124,12 @@ function ScoreTotal({ total }: { total: number }) {
   )
 }
 
-export function ScoreboardView({ initialView }: { initialView: ExerciseView }) {
-  const { data: view = initialView } = useExercise(initialView.id, 'public', initialView)
+export function ScoreboardView({ initialView }: { initialView?: ExerciseView }) {
+  const { view } = useExerciseView('public', initialView)
+  return view ? <ScoreboardBody view={view} /> : null
+}
+
+function ScoreboardBody({ view }: { view: ExerciseView }) {
   const recoveredCount = view.hosts.filter((host) => host.status === 'recovered').length
   const unavailableCount = view.hosts.filter((host) => host.unavailable).length
   const acknowledgedCount = view.alerts.filter((alert) => alert.acknowledged).length

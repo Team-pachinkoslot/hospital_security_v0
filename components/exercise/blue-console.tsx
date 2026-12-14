@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { performBlueAction } from '@/app/actions'
 import { AccessControls } from '@/components/exercise/access-controls'
 import { ActionLog } from '@/components/exercise/action-log'
 import { AlertFeed } from '@/components/exercise/alert-feed'
@@ -12,11 +11,16 @@ import { WaitingPanel } from '@/components/exercise/waiting-panel'
 import { MotionNotice } from '@/components/hospital/motion-notice'
 import { HospitalMap, MapLegend, MapTable, toMapHosts } from '@/components/hospital/hospital-map'
 import { RESTORE_MINUTES } from '@/lib/exercise/config'
-import { useExercise } from '@/lib/exercise/use-exercise'
+import { useExerciseCommands, useExerciseView } from '@/components/exercise/exercise-source'
 import type { BlueActionInput, ExerciseView } from '@/lib/exercise/types'
 
-export function BlueConsole({ initialView }: { initialView: ExerciseView }) {
-  const { data: view = initialView, mutate } = useExercise(initialView.id, 'public', initialView)
+export function BlueConsole({ initialView }: { initialView?: ExerciseView }) {
+  const { view, refresh } = useExerciseView('public', initialView)
+  return view ? <BlueConsoleBody view={view} refresh={refresh} /> : null
+}
+
+function BlueConsoleBody({ view, refresh }: { view: ExerciseView; refresh: () => Promise<unknown> }) {
+  const commands = useExerciseCommands()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [selectedHostId, setSelectedHostId] = useState<string | null>(null)
@@ -27,10 +31,10 @@ export function BlueConsole({ initialView }: { initialView: ExerciseView }) {
   const runAction = (input: BlueActionInput) => {
     startTransition(async () => {
       setError(null)
-      const result = await performBlueAction(view.id, input)
+      const result = await commands.blueAction(input)
       if (!result.ok) setError(result.error)
       setConfirm(null)
-      await mutate()
+      await refresh()
     })
   }
 
