@@ -1,0 +1,11 @@
+# Trial on one PC (e.g. Docker Desktop):
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+# No Caddy/HTTPS; the gateway listens on 127.0.0.1:8080 only (not reachable from the LAN).
+services:
+  caddy:
+    profiles: [production]
+  gateway:
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TRUST_PROXY: "0"

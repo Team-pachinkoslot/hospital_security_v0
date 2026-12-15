@@ -1,0 +1,12 @@
+{
+  "name": "hospital-range-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "演習用コンテナへの中継サーバー（許可リスト方式でコマンドを実行）",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/"
+  }
+}

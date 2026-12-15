@@ -7,6 +7,7 @@ import { AlertFeed } from '@/components/exercise/alert-feed'
 import { ConfirmDialog, type ConfirmRequest } from '@/components/exercise/confirm-dialog'
 import { ImpactPanel } from '@/components/exercise/impact-panel'
 import { MonitorTile } from '@/components/exercise/monitor-tile'
+import { RangeTerminal } from '@/components/exercise/range-terminal'
 import { WaitingPanel } from '@/components/exercise/waiting-panel'
 import { MotionNotice } from '@/components/hospital/motion-notice'
 import { HospitalMap, MapLegend, MapTable, toMapHosts } from '@/components/hospital/hospital-map'
@@ -14,12 +15,27 @@ import { RESTORE_MINUTES } from '@/lib/exercise/config'
 import { useExerciseCommands, useExerciseView } from '@/components/exercise/exercise-source'
 import type { BlueActionInput, ExerciseView } from '@/lib/exercise/types'
 
-export function BlueConsole({ initialView }: { initialView?: ExerciseView }) {
+export function BlueConsole({
+  initialView,
+  rangeUrl,
+}: {
+  initialView?: ExerciseView
+  // Range gateway URL; the investigation terminal is shown only when set.
+  rangeUrl?: string
+}) {
   const { view, refresh } = useExerciseView('public', initialView)
-  return view ? <BlueConsoleBody view={view} refresh={refresh} /> : null
+  return view ? <BlueConsoleBody view={view} refresh={refresh} rangeUrl={rangeUrl} /> : null
 }
 
-function BlueConsoleBody({ view, refresh }: { view: ExerciseView; refresh: () => Promise<unknown> }) {
+function BlueConsoleBody({
+  view,
+  refresh,
+  rangeUrl,
+}: {
+  view: ExerciseView
+  refresh: () => Promise<unknown>
+  rangeUrl?: string
+}) {
   const commands = useExerciseCommands()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -168,6 +184,8 @@ function BlueConsoleBody({ view, refresh }: { view: ExerciseView; refresh: () =>
           ))}
         </ul>
       </section>
+
+      {rangeUrl && <RangeTerminal view={view} gatewayUrl={rangeUrl} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <AccessControls

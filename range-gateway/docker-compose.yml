@@ -1,0 +1,68 @@
+# Exercise server: Caddy (HTTPS) -> gateway -> docker-proxy -> Docker.
+# Only Caddy publishes ports. Exercise containers are started by the gateway
+# with --network none, so they are not on any of these networks.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      RANGE_DOMAIN: ${RANGE_DOMAIN:?set RANGE_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+
+  gateway:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DOCKER_HOST: tcp://docker-proxy:2375
+      DOCKER_CONFIG: /tmp/.docker
+      TRUST_PROXY: "1"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 128
+    networks: [edge, docker-api]
+    depends_on: [docker-proxy]
+
+  # Exposes only the Docker API endpoints the gateway needs, on an internal network.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      EXEC: 1
+      POST: 1
+      IMAGES: 0
+      NETWORKS: 0
+      VOLUMES: 0
+      INFO: 0
+      BUILD: 0
+      SWARM: 0
+      SERVICES: 0
+      TASKS: 0
+      SECRETS: 0
+      CONFIGS: 0
+      PLUGINS: 0
+      SYSTEM: 0
+      AUTH: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker-api]
+
+networks:
+  edge:
+  docker-api:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:

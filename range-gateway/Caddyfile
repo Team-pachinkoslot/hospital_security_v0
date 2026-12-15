@@ -1,0 +1,12 @@
+# Obtains and renews the TLS certificate for RANGE_DOMAIN automatically.
+{$RANGE_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 64KB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy gateway:8080
+}
