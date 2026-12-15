@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { CommandError, parseCommandLine } from '../src/commands.mjs'
 import { buildLogFiles, validateContext } from '../src/logs.mjs'
+import { createInviteStore, normalizeCode } from '../src/invites.mjs'
 import { createApp, loadConfig } from '../src/server.mjs'
 import { signToken, verifyToken } from '../src/token.mjs'
 import { fakeDocker } from './fake-docker.mjs'
@@ -11,16 +15,18 @@ const SECRET = 'x'.repeat(40)
 const ORIGIN = 'https://app.example.com'
 const EXERCISE = 'local-4466ec9f-02e0-4b6e-b890-69c3b9f8c7a6'
 const now = () => Math.floor(Date.now() / 1000)
-const token = (over = {}) => signToken({ aud: 'hospital-range', sub: EXERCISE, scn: 'web-booking', exp: now() + 600, ...over }, SECRET)
+let currentInviteId = '0badc0de'
+const token = (over = {}) => signToken({ aud: 'hospital-range-session', sub: EXERCISE, scn: 'web-booking', inv: currentInviteId, exp: now() + 600, ...over }, SECRET)
 
 test('token: valid, tampered, expired, wrong audience', () => {
-  assert.deepEqual(verifyToken(token(), SECRET), { exerciseId: EXERCISE, scenarioId: 'web-booking' })
+  assert.deepEqual(verifyToken(token(), SECRET), { exerciseId: EXERCISE, scenarioId: 'web-booking', inviteId: currentInviteId })
+  assert.throws(() => verifyToken(token({ inv: undefined }), SECRET))
   assert.throws(() => verifyToken(token(), 'y'.repeat(40)))
   assert.throws(() => verifyToken(token({ exp: now() - 1 }), SECRET))
   assert.throws(() => verifyToken(token({ aud: 'other' }), SECRET))
   assert.throws(() => verifyToken(token({ sub: '../../etc' }), SECRET))
   const [h, , s] = token().split('.')
-  const forged = Buffer.from(JSON.stringify({ aud: 'hospital-range', sub: EXERCISE, scn: 'x', exp: now() + 9e6 })).toString('base64url')
+  const forged = Buffer.from(JSON.stringify({ aud: 'hospital-range-session', sub: EXERCISE, scn: 'x', inv: currentInviteId, exp: now() + 9e6 })).toString('base64url')
   assert.throws(() => verifyToken(`${h}.${forged}.${s}`, SECRET))
 })
 
@@ -55,10 +61,31 @@ test('logs: events appear only on their host, ordered, sanitized', () => {
   assert.throws(() => validateContext({ hosts: [{ id: 'a' }], events: [{ hostId: 'b', at: 1, severity: 'low', title: 't' }] }))
 })
 
+test('invites: code format and normalization', () => {
+  const store = createInviteStore(join(mkdtempSync(join(tmpdir(), 'inv-')), 'invites.json'))
+  const { code, invite } = store.create({ maxExercises: 1, hours: 1 })
+  assert.match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)
+  assert.equal(normalizeCode(code.toLowerCase().replace(/-/g, ' ')), code.replace(/-/g, ''))
+  assert.equal(normalizeCode('ABCD-EFGH-IJKL'), null, 'I is not in the alphabet')
+  assert.ok(!JSON.stringify(store.list()).includes(code.replace(/-/g, '')), 'code itself is not stored')
+  assert.ok(store.redeem(code, EXERCISE).ok)
+  assert.ok(store.redeem(code, EXERCISE).ok, 'same exercise again is free')
+  assert.match(store.redeem(code, 'local-0000ec9f-02e0-4b6e-b890-69c3b9f8c7a6').error, /上限/)
+  assert.ok(store.revoke(invite.id))
+  assert.match(store.redeem(code, EXERCISE).error, /無効/)
+  assert.equal(store.isActive(invite.id), false)
+  const old = store.create({ hours: 1 }, Date.now() - 2 * 3_600_000)
+  assert.match(store.redeem(old.code, EXERCISE).error, /期限/)
+})
+
 async function withServer(env, fn) {
   const docker = fakeDocker()
   const logs = []
-  const config = loadConfig({ RANGE_TOKEN_SECRET: SECRET, ALLOWED_ORIGINS: ORIGIN, ...env })
+  const invitesFile = join(mkdtempSync(join(tmpdir(), 'inv-')), 'invites.json')
+  const invites = createInviteStore(invitesFile)
+  const created = invites.create({ maxExercises: 2, hours: 1 })
+  currentInviteId = created.invite.id
+  const config = loadConfig({ RANGE_SESSION_SECRET: SECRET, ALLOWED_ORIGINS: ORIGIN, INVITES_FILE: invitesFile, ...env })
   const app = createApp(config, { run: docker.run, log: (line) => logs.push(JSON.parse(line)) })
   const server = createServer(app.handler)
   await new Promise((r) => server.listen(0, r))
@@ -69,8 +96,14 @@ async function withServer(env, fn) {
       headers: { Authorization: `Bearer ${auth}`, Origin: origin, 'Content-Type': 'application/json' },
       body: JSON.stringify({ command, context }),
     }).then(async (r) => ({ status: r.status, cors: r.headers.get('access-control-allow-origin'), ...(await r.json()) }))
+  const joinWith = (code, exerciseId = EXERCISE, origin = ORIGIN) =>
+    fetch(`${base}/v1/join`, {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, exerciseId, scenarioId: 'web-booking' }),
+    }).then(async (r) => ({ status: r.status, ...(await r.json()) }))
   try {
-    await fn({ exec, docker, logs, app, base })
+    await fn({ exec, docker, logs, app, base, joinWith, invites, code: created.code, inviteId: created.invite.id })
   } finally {
     server.close()
   }
@@ -157,5 +190,31 @@ test('gateway: reaper removes expired and idle containers', async () => {
     Date.now = () => realNow() + 2 * 60_000
     try { await app.reap() } finally { Date.now = realNow }
     assert.equal(docker.containers.size, 0)
+  })
+})
+
+test('gateway: invite code → session → commands; revoke stops it', async () => {
+  await withServer({}, async ({ exec, joinWith, invites, code, inviteId }) => {
+    assert.equal((await joinWith('AAAA-BBBB-CCCC')).status, 403)
+    assert.equal((await joinWith('not a code')).status, 403)
+    const joined = await joinWith(code.toLowerCase())
+    assert.equal(joined.status, 200)
+    assert.ok(joined.session)
+    assert.equal((await exec('whoami', { auth: joined.session, context })).status, 200)
+    // The session is bound to its exercise; a different exercise needs its own join.
+    assert.equal((await joinWith(code, 'local-1111ec9f-02e0-4b6e-b890-69c3b9f8c7a6')).status, 200)
+    assert.match((await joinWith(code, 'local-2222ec9f-02e0-4b6e-b890-69c3b9f8c7a6')).error, /上限/)
+    invites.revoke(inviteId)
+    const after = await exec('whoami', { auth: joined.session, context })
+    assert.equal(after.status, 401)
+    assert.equal(after.reason, 'session')
+  })
+})
+
+test('gateway: join is rate limited and origin-checked', async () => {
+  await withServer({ JOINS_PER_10_MINUTES: '3' }, async ({ joinWith }) => {
+    assert.equal((await joinWith('AAAA-BBBB-CCCC', EXERCISE, 'https://evil.example')).status, 403)
+    for (let i = 0; i < 3; i++) await joinWith('AAAA-BBBB-CCCC')
+    assert.equal((await joinWith('AAAA-BBBB-CCCC')).status, 429)
   })
 })

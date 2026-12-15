@@ -26,6 +26,8 @@ services:
       TRUST_PROXY: "1"
     read_only: true
     tmpfs: [/tmp]
+    volumes:
+      - range-data:/data
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     mem_limit: 256m
@@ -64,5 +66,6 @@ networks:
     internal: true
 
 volumes:
+  range-data:
   caddy-data:
   caddy-config:

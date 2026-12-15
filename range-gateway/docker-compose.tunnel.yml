@@ -1,0 +1,21 @@
+# Publish the gateway through a free Cloudflare Tunnel instead of Caddy/HTTPS.
+# No open ports, no domain, works on a home or school PC:
+#   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml logs tunnel | grep trycloudflare
+# The https://….trycloudflare.com URL changes every time the tunnel restarts;
+# set it as RANGE_GATEWAY_URL on Vercel each time (or use a named tunnel with your own domain).
+services:
+  caddy:
+    profiles: [production]
+  gateway:
+    environment:
+      TRUST_PROXY: "1"
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://gateway:8080
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [edge]
+    depends_on: [gateway]

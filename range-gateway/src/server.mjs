@@ -1,17 +1,19 @@
 // Range gateway: the only thing on the exercise server that the internet can reach.
-// It checks the token issued by the Vercel app, then runs allowlisted commands
-// inside a per-exercise sandbox container. See ../README.md.
+// A participant enters an invite code (POST /v1/join) and gets a session token;
+// with it, allowlisted commands run inside a per-exercise sandbox container
+// (POST /v1/exec). See ../README.md.
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { CommandError, helpText, parseCommandLine } from './commands.mjs'
 import { LimitError, containerName, createDocker, dockerRunner } from './docker.mjs'
 import { PayloadError, buildLogFiles, validateContext } from './logs.mjs'
-import { verifyToken } from './token.mjs'
+import { createInviteStore } from './invites.mjs'
+import { isExerciseId, isScenarioId, signToken, verifyToken, AUDIENCE } from './token.mjs'
 
 export function loadConfig(env = process.env) {
-  const secret = env.RANGE_TOKEN_SECRET ?? ''
-  if (secret.length < 32) throw new Error('RANGE_TOKEN_SECRET must be at least 32 characters')
+  const secret = env.RANGE_SESSION_SECRET ?? ''
+  if (secret.length < 32) throw new Error('RANGE_SESSION_SECRET must be at least 32 characters')
   const origins = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
   if (origins.length === 0) throw new Error('ALLOWED_ORIGINS is required (e.g. https://your-app.vercel.app)')
   const int = (name, fallback) => {
@@ -22,6 +24,9 @@ export function loadConfig(env = process.env) {
     port: int('PORT', 8080),
     secret,
     origins: new Set(origins),
+    invitesFile: env.INVITES_FILE || '/data/invites.json',
+    sessionHours: int('SESSION_HOURS', 4),
+    joinsPer10Minutes: int('JOINS_PER_10_MINUTES', 10),
     image: env.RANGE_IMAGE || 'hospital-range-shell:1',
     runtime: env.RANGE_RUNTIME || '',
     maxContainers: int('MAX_CONTAINERS', 20),
@@ -82,11 +87,16 @@ export function createApp(config, { run = dockerRunner(config.dockerBin), log = 
   const docker = createDocker(config, run)
   const allowExec = rateLimiter(config.execPerMinute, 60_000)
   const allowCreate = rateLimiter(config.createsPer10Minutes, 10 * 60_000)
+  const allowJoin = rateLimiter(config.joinsPer10Minutes, 10 * 60_000)
+  const invites = createInviteStore(config.invitesFile)
   const lastUsed = new Map() // container name -> ms
   const syncedHash = new Map() // container name -> hash of written logs
 
+  // Behind Caddy or a Cloudflare Tunnel the real client address is in a header.
   const clientIp = (req) =>
-    (config.trustProxy && String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) ||
+    (config.trustProxy &&
+      (String(req.headers['cf-connecting-ip'] ?? '').trim() ||
+        String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim())) ||
     req.socket.remoteAddress ||
     'unknown'
 
@@ -104,14 +114,34 @@ export function createApp(config, { run = dockerRunner(config.dockerBin), log = 
     res.end(JSON.stringify(body))
   }
 
+  // Exchanges an invite code for a session token bound to one exercise.
+  async function handleJoin(req, res, origin) {
+    const ip = clientIp(req)
+    if (!allowJoin(ip)) {
+      return send(res, 429, { ok: false, error: '招待コードの入力回数が多すぎます。10分ほど待ってから再入力してください' }, origin)
+    }
+    const body = await readJson(req)
+    if (!isExerciseId(body.exerciseId) || !isScenarioId(body.scenarioId)) throw new PayloadError('ids')
+    const result = invites.redeem(body.code, body.exerciseId)
+    log(JSON.stringify({ t: new Date().toISOString(), ip, join: result.ok ? result.invite.id : 'rejected', exercise: body.exerciseId }))
+    if (!result.ok) return send(res, 403, { ok: false, error: result.error }, origin)
+    const expiresAt = Math.min(Date.now() + config.sessionHours * 3_600_000, result.invite.expiresAt)
+    const session = signToken(
+      { aud: AUDIENCE, sub: body.exerciseId, scn: body.scenarioId, inv: result.invite.id, exp: Math.floor(expiresAt / 1000) },
+      config.secret,
+    )
+    return send(res, 200, { ok: true, session, expiresAt }, origin)
+  }
+
   async function handleExec(req, res, origin) {
     const ip = clientIp(req)
     const auth = String(req.headers.authorization ?? '')
     let claims
     try {
       claims = verifyToken(auth.replace(/^Bearer\s+/i, ''), config.secret)
+      if (!invites.isActive(claims.inviteId)) throw new Error('invite')
     } catch {
-      return send(res, 401, { ok: false, error: '演習用サーバーの認証に失敗しました。画面を再読み込みしてください' }, origin)
+      return send(res, 401, { ok: false, reason: 'session', error: '招待コードの確認が必要です。もう一度入力してください' }, origin)
     }
     if (!allowExec(ip)) {
       return send(res, 429, { ok: false, error: 'コマンドの実行回数が多すぎます。少し待ってから再実行してください' }, origin)
@@ -171,6 +201,7 @@ export function createApp(config, { run = dockerRunner(config.dockerBin), log = 
         })
         return res.end()
       }
+      if (req.method === 'POST' && url.pathname === '/v1/join') return await handleJoin(req, res, origin)
       if (req.method === 'POST' && url.pathname === '/v1/exec') return await handleExec(req, res, origin)
       return send(res, 404, { ok: false, error: 'not found' }, origin)
     } catch (error) {

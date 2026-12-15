@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { storageMissing } from '@/lib/exercise/persistence'
 import { applyBlueAction, applyControl, applyInject, createExercise } from '@/lib/exercise/service'
 import type { ActionResult, BlueActionInput, ControlCommand } from '@/lib/exercise/types'
-import { rangeConfig, signRangeToken } from '@/lib/range/token'
 import { getScenario } from '@/lib/scenarios'
 
 const exerciseIdSchema = z.uuid()
@@ -70,25 +69,4 @@ export async function injectExercise(
   const parsed = injectSchema.safeParse(input)
   if (!id.success || !parsed.success) return invalidInput
   return applyInject(id.data, parsed.data)
-}
-
-const rangeExerciseIdSchema = z
-  .string()
-  .regex(/^(local-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
-
-export type RangeTokenResult =
-  | { ok: true; token: string; expiresAt: number }
-  | { ok: false; error: string }
-
-// Issues a short-lived token for the investigation terminal (range gateway).
-export async function issueRangeToken(
-  exerciseId: string,
-  scenarioId: string,
-): Promise<RangeTokenResult> {
-  const config = rangeConfig()
-  if (!config) return { ok: false, error: '調査用ターミナルは設定されていません' }
-  const id = rangeExerciseIdSchema.safeParse(exerciseId)
-  if (!id.success || !getScenario(scenarioId)) return { ok: false, error: '入力内容が正しくありません' }
-  const { token, expiresAt } = signRangeToken(config.secret, id.data, scenarioId)
-  return { ok: true, token, expiresAt }
 }

@@ -5,7 +5,9 @@ RUN apk add --no-cache nodejs
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
-RUN addgroup -S gateway && adduser -S -G gateway gateway
+RUN addgroup -S gateway && adduser -S -G gateway gateway \
+ && mkdir /data && chown gateway:gateway /data
+# Invite codes live in /data (a named volume, so they survive restarts).
 USER gateway
 ENV NODE_ENV=production PORT=8080
 EXPOSE 8080
