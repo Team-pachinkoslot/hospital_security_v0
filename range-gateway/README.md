@@ -72,6 +72,8 @@ docker compose -f docker-compose.yml -f docker-compose.tunnel.yml logs tunnel | 
 
 講師が中継サーバーのある端末で発行し、参加者に配ります。参加者はBlue画面の「調査用ターミナル」に入力します。
 
+**Windows では `招待コード.cmd` をダブルクリック**すると、メニューから作成・一覧・無効化ができます（作ったコードはクリップボードにコピーされます）。コマンドで行う場合は次のとおりです。
+
 ```bash
 # 作成（使える演習の数・有効期限・メモ）。コードは作成時に一度だけ表示されます
 docker compose exec gateway node src/invites.mjs create --max-exercises 10 --hours 48 --note "1年A組"
@@ -210,7 +212,7 @@ docker rm -f $(docker ps -aq --filter label=hospital-range=1)   # 演習コン�
 
 ## まだない対策（今後の課題）
 
-- **講師用の管理画面**：招待コードの発行は、今はコマンドで行います。
+- **講師用の管理画面**：招待コードの発行は、今はコマンドか `招待コード.cmd` で行います。
 - **シナリオ専用のログ**：今のログは、通常の動作の記録に、発生したアラートの行を混ぜて作っています。シナリオごとの本物らしい生ログ（認証ログ、Webアクセスログなど）は、今後追加できます。
 
 ## 開発
